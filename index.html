@@ -26,15 +26,15 @@
     height: 44px; flex: 0 0 44px; display: flex; align-items: center; gap: 8px;
     padding: 0 12px; border-bottom: 1px solid #eeeef2; background: #fff; z-index: 5;
   }
-  #topbar .avatar { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; flex: 0 0 30px; }
+  #topbar .avatar { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; flex: 0 0 32px; }
   #roomTitleTop {
     font-size: 15px; font-weight: 700; letter-spacing: -0.02em;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1;
   }
   #menuBtn {
-    width: 36px; height: 30px; border: 1px solid #e3e3e8; border-radius: 9px;
+    width: 38px; height: 32px; border: 1px solid #e3e3e8; border-radius: 9px;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-    flex: 0 0 36px; background: #fff;
+    flex: 0 0 38px; background: #fff;
   }
   #menuBtn span { display: block; width: 16px; height: 2px; border-radius: 2px; background: #55555f; }
 
@@ -48,8 +48,8 @@
   .row.right { justify-content: flex-end; }
   .row.left { justify-content: flex-start; }
   .bubble {
-    max-width: 72%; padding: 9px 13px; border-radius: 12px;
-    font-size: 16px; line-height: 1.4; letter-spacing: -0.01em;
+    max-width: 72%; padding: 10px 14px; border-radius: 14px;
+    font-size: 15.5px; line-height: 1.4; letter-spacing: -0.01em;
     word-break: break-word; white-space: pre-wrap;
   }
   .bubble.gray { background: #f1f1f4; }
@@ -58,10 +58,10 @@
   .bubble img.photo:last-child { margin-bottom: 0; }
   .row .avatar { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; flex: 0 0 32px; }
 
-  .admin-ctrls { display: flex; flex-direction: row; gap: 4px; flex: 0 0 auto; align-self: center; }
+  .admin-ctrls { display: flex; flex-direction: row; gap: 14px; flex: 0 0 auto; align-self: center; background: #f1f1f4; border-radius: 11px; padding: 5px 11px; }
   .admin-ctrls button {
-    width: 29px; height: 29px; display: flex; align-items: center; justify-content: center;
-    background: #f4f4f7; border-radius: 8px; font-size: 14px; font-weight: 700; line-height: 1;
+    width: 22px; height: 22px; display: flex; align-items: center; justify-content: center;
+    background: transparent; font-size: 15px; font-weight: 700; line-height: 1;
   }
   .btn-del { color: #e5484d; }
   .btn-reply { color: #2f9e44; }
@@ -83,17 +83,17 @@
   /* 하단바 */
   #composer {
     flex: 0 0 auto; display: flex; align-items: center; gap: 8px;
-    padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); background: #fff;
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid #f0f0f4;
   }
   #cameraBtn {
-    width: 42px; height: 42px; flex: 0 0 42px; border-radius: 13px;
-    background: #e9ecf8; box-shadow: 0 0 14px rgba(90,95,220,.35);
+    width: 46px; height: 46px; flex: 0 0 46px; border-radius: 14px;
+    background: #eef0fb; border: 1px solid #d9dcf5; box-shadow: 0 0 12px rgba(90,95,220,.28);
     display: flex; align-items: center; justify-content: center;
   }
-  #cameraBtn img { width: 24px; height: auto; }
+  #cameraBtn img { width: 26px; height: auto; }
   #inputWrap {
-    flex: 1; height: 44px; border-radius: 15px; background: #e9ecf8;
-    box-shadow: 0 0 14px rgba(90,95,220,.35);
+    flex: 1; height: 46px; border-radius: 16px; background: #eef0fb; border: 1px solid #d9dcf5;
+    box-shadow: 0 0 12px rgba(90,95,220,.28);
     display: flex; align-items: center; padding: 0 6px 0 14px; min-width: 0;
   }
   #msgInput {
@@ -122,29 +122,29 @@
     font-size: 24px; color: #55555f; line-height: 1;
   }
   #logo {
-    text-align: center; font-size: 26px; font-weight: 900; font-style: italic;
+    text-align: center; font-size: 24px; font-weight: 900; font-style: italic;
     color: #3b5bdb; letter-spacing: 0.01em; margin: 6px 0 26px;
     display: flex; align-items: center; justify-content: center; gap: 5px;
   }
   #logo svg { width: 24px; height: 24px; }
   #menuProfile {
-    width: 96px; height: 96px; border-radius: 50%; object-fit: cover; margin: 0 auto 14px;
+    width: 100px; height: 100px; border-radius: 50%; object-fit: cover; margin: 0 auto 14px;
   }
   #menuRoomName {
-    text-align: center; font-size: 23px; font-weight: 800; letter-spacing: -0.02em;
+    text-align: center; font-size: 21px; font-weight: 800; letter-spacing: -0.02em;
     word-break: break-word;
   }
   #menuIntro {
-    text-align: center; font-size: 15.5px; color: #6b6b76; margin-top: 6px;
+    text-align: center; font-size: 14.5px; color: #6b6b76; margin-top: 6px;
     line-height: 1.45; word-break: break-word; white-space: pre-wrap;
   }
   #stats {
     display: flex; background: #f7f7fa; border-radius: 0;
-    margin: 26px 0 4px; padding: 15px 0 17px;
+    margin: 24px 0 4px; padding: 13px 0 15px;
   }
   #stats .stat { flex: 1; text-align: center; }
-  #stats .stat .num { font-size: 24px; margin-top: 3px; font-weight: 800; letter-spacing: -0.02em; }
-  #stats .stat .lab { font-size: 13px; color: #8b8b98; }
+  #stats .stat .num { font-size: 22px; margin-top: 3px; font-weight: 800; letter-spacing: -0.02em; }
+  #stats .stat .lab { font-size: 12.5px; color: #8b8b98; }
   .menu-row {
     width: 100%; display: flex; align-items: center; text-align: left;
     padding: 13px 20px; border-bottom: 1px solid #eeeef2;
