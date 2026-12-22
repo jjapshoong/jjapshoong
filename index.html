@@ -48,7 +48,7 @@
   .row.right { justify-content: flex-end; }
   .row.left { justify-content: flex-start; }
   .bubble {
-    max-width: 72%; padding: 10px 14px; border-radius: 14px;
+    min-width: 96px; max-width: 72%; padding: 10px 14px; border-radius: 14px;
     font-size: 15.5px; line-height: 1.4; letter-spacing: -0.01em;
     word-break: break-word; white-space: pre-wrap;
   }
@@ -503,11 +503,11 @@
           var ac = el('div', 'admin-ctrls');
           ac.appendChild(delBtn(function () { confirmDeleteAnswer(a.id); }, '답변 삭제'));
           aRow.appendChild(ac);
-          aRow.appendChild(bubbleNode(a.body, null, 'gray'));
+          aRow.appendChild(bubbleNode(a.body, a.photo_data, 'gray'));
           aRow.appendChild(avatarNode());
         } else {
           aRow.appendChild(avatarNode());
-          aRow.appendChild(bubbleNode(a.body, null, 'white'));
+          aRow.appendChild(bubbleNode(a.body, a.photo_data, 'white'));
         }
         group.appendChild(aRow);
       });
@@ -581,7 +581,6 @@
     $('msgInput').placeholder = '답변을 입력하세요';
     $('sendBtn').textContent = '답변하기';
     $('cancelReplyBtn').style.display = 'block';
-    $('cameraBtn').style.visibility = 'hidden';
     clearPhoto();
     $('msgInput').focus();
   }
@@ -590,7 +589,6 @@
     $('msgInput').placeholder = '익명으로 질문하기';
     $('sendBtn').textContent = '질문하기';
     $('cancelReplyBtn').style.display = 'none';
-    $('cameraBtn').style.visibility = '';
   }
   $('cancelReplyBtn').addEventListener('click', function () {
     cancelReply();
@@ -619,11 +617,12 @@
     if (sending) return;
     var body = $('msgInput').value.trim();
     if (replyTargetId) {
-      if (!body) { toast('답변을 입력해 주세요.'); return; }
+      if (!body && !pendingPhoto) { toast('답변을 입력하거나 사진을 첨부해 주세요.'); return; }
       sending = true;
-      rpc('add_answer', { p_token: adminToken, p_question_id: replyTargetId, p_body: body })
+      rpc('add_answer', { p_token: adminToken, p_question_id: replyTargetId, p_body: body, p_photo: pendingPhoto })
         .then(function () {
           $('msgInput').value = '';
+          clearPhoto();
           cancelReply();
           return loadState(false);
         })
