@@ -25,6 +25,7 @@ create table if not exists public.answers (
   id uuid primary key default gen_random_uuid(),
   question_id uuid not null references public.questions(id) on delete cascade,
   body text not null,
+  photo_data text,
   created_at timestamptz not null default now()
 );
 
@@ -125,7 +126,7 @@ begin
         'created_at', qq.created_at,
         'answers', coalesce((
           select jsonb_agg(
-                   jsonb_build_object('id', a.id, 'body', a.body, 'created_at', a.created_at)
+                   jsonb_build_object('id', a.id, 'body', a.body, 'photo_data', a.photo_data, 'created_at', a.created_at)
                    order by a.created_at)
           from public.answers a
           where a.question_id = qq.id
@@ -271,7 +272,7 @@ begin
 end;
 $$;
 
-create or replace function public.add_answer(p_token text, p_question_id uuid, p_body text)
+create or replace function public.add_answer(p_token text, p_question_id uuid, p_body text, p_photo text default null)
 returns jsonb
 language plpgsql
 security definer
@@ -282,8 +283,11 @@ declare
   v_row public.answers%rowtype;
 begin
   perform public.jjap_check_admin(p_token);
-  if v_body = '' then
-    raise exception '답변을 입력해 주세요.';
+  if v_body = '' and p_photo is null then
+    raise exception '답변을 입력하거나 사진을 첨부해 주세요.';
+  end if;
+  if p_photo is not null and not public.jjap_valid_image(p_photo) then
+    raise exception '사진 형식이 올바르지 않거나 너무 커요.';
   end if;
   if length(v_body) > 1000 then
     raise exception '답변은 1000자까지 쓸 수 있어요.';
@@ -291,10 +295,10 @@ begin
   if not exists (select 1 from public.questions where id = p_question_id) then
     raise exception '질문을 찾을 수 없어요.';
   end if;
-  insert into public.answers (question_id, body)
-  values (p_question_id, v_body)
+  insert into public.answers (question_id, body, photo_data)
+  values (p_question_id, v_body, p_photo)
   returning * into v_row;
-  return jsonb_build_object('id', v_row.id, 'body', v_row.body, 'created_at', v_row.created_at);
+  return jsonb_build_object('id', v_row.id, 'body', v_row.body, 'photo_data', v_row.photo_data, 'created_at', v_row.created_at);
 end;
 $$;
 
@@ -386,7 +390,7 @@ revoke execute on function
   public.get_state(), public.increment_view(),
   public.post_question(text, text), public.verify_admin(text),
   public.admin_setup(text), public.admin_login(text), public.admin_logout(text),
-  public.add_answer(text, uuid, text),
+  public.add_answer(text, uuid, text, text),
   public.delete_question(text, uuid), public.delete_answer(text, uuid),
   public.update_custom(text, text, text, text, text)
   from public;
@@ -395,7 +399,7 @@ grant execute on function
   public.get_state(), public.increment_view(),
   public.post_question(text, text), public.verify_admin(text),
   public.admin_setup(text), public.admin_login(text), public.admin_logout(text),
-  public.add_answer(text, uuid, text),
+  public.add_answer(text, uuid, text, text),
   public.delete_question(text, uuid), public.delete_answer(text, uuid),
   public.update_custom(text, text, text, text, text)
   to anon, authenticated;
