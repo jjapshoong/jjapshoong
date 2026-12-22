@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>JJAPSHOONG</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont,
+      "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    background: #fff; color: #1c1c22;
+  }
+  button { font-family: inherit; background: none; border: none; cursor: pointer; color: inherit; }
+  img { display: block; }
+
+  #app {
+    max-width: 520px; margin: 0 auto; height: 100dvh;
+    display: flex; flex-direction: column; position: relative; background: #fff;
+  }
+
+  /* 상단바 */
+  #topbar {
+    height: 44px; flex: 0 0 44px; display: flex; align-items: center; gap: 8px;
+    padding: 0 12px; border-bottom: 1px solid #eeeef2; background: #fff; z-index: 5;
+  }
+  #topbar .avatar { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; flex: 0 0 32px; }
+  #roomTitleTop {
+    font-size: 16px; font-weight: 700; letter-spacing: -0.02em;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1;
+  }
+  #menuBtn {
+    width: 38px; height: 32px; border: 1px solid #e3e3e8; border-radius: 9px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    flex: 0 0 38px; background: #fff;
+  }
+  #menuBtn span { display: block; width: 16px; height: 2px; border-radius: 2px; background: #55555f; }
+
+  /* 채팅 영역 */
+  #chat {
+    flex: 1; overflow-y: auto; padding: 16px 14px 20px;
+    background-size: cover; background-position: center; background-repeat: no-repeat;
+  }
+  .qgroup { margin-bottom: 18px; }
+  .row { display: flex; align-items: flex-end; gap: 6px; margin-bottom: 6px; }
+  .row.right { justify-content: flex-end; }
+  .row.left { justify-content: flex-start; }
+  .bubble {
+    max-width: 72%; padding: 10px 14px; border-radius: 12px;
+    font-size: 16.5px; line-height: 1.4; letter-spacing: -0.01em;
+    word-break: break-word; white-space: pre-wrap;
+  }
+  .bubble.gray { background: #f1f1f4; }
+  .bubble.white { background: #fff; border: 1px solid #e3e3e8; }
+  .bubble img.photo { max-width: 220px; width: 100%; border-radius: 8px; margin-bottom: 6px; }
+  .bubble img.photo:last-child { margin-bottom: 0; }
+  .row .avatar { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; flex: 0 0 32px; }
+
+  .admin-ctrls { display: flex; flex-direction: column; gap: 2px; flex: 0 0 auto; }
+  .admin-ctrls button {
+    width: 30px; height: 30px; display: flex; align-items: center; justify-content: center;
+    font-size: 17px; font-weight: 700; line-height: 1;
+  }
+  .btn-del { color: #e5484d; }
+  .btn-reply { color: #2f9e44; }
+  .btn-reply svg { width: 19px; height: 19px; }
+
+  #emptyState {
+    text-align: center; color: #9a9aa5; font-size: 15px; padding: 70px 20px; line-height: 1.6;
+  }
+
+  /* 사진 미리보기 */
+  #photoPreview {
+    display: none; align-items: center; gap: 10px; padding: 8px 14px;
+    border-top: 1px solid #eeeef2; background: #fff;
+  }
+  #photoPreview img { width: 48px; height: 48px; object-fit: cover; border-radius: 8px; }
+  #photoPreview .label { font-size: 13.5px; color: #6b6b76; flex: 1; }
+  #photoRemove { color: #e5484d; font-size: 20px; font-weight: 700; width: 36px; height: 36px; }
+
+  /* 하단바 */
+  #composer {
+    flex: 0 0 auto; display: flex; align-items: center; gap: 8px;
+    padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); background: #fff;
+  }
+  #cameraBtn {
+    width: 44px; height: 44px; flex: 0 0 44px; border-radius: 14px;
+    background: #e9ecf8; box-shadow: 0 0 14px rgba(90,95,220,.35);
+    display: flex; align-items: center; justify-content: center;
+  }
+  #cameraBtn img { width: 27px; height: auto; }
+  #inputWrap {
+    flex: 1; height: 46px; border-radius: 16px; background: #e9ecf8;
+    box-shadow: 0 0 14px rgba(90,95,220,.35);
+    display: flex; align-items: center; padding: 0 6px 0 14px; min-width: 0;
+  }
+  #msgInput {
+    flex: 1; border: none; outline: none; background: transparent; min-width: 0;
+    font-family: inherit; font-size: 15.5px; color: #1c1c22;
+  }
+  #msgInput::placeholder { color: #8b8b98; }
+  #sendBtn {
+    flex: 0 0 auto; font-size: 15.5px; font-weight: 800; color: #4648b8;
+    padding: 8px 10px; letter-spacing: -0.02em;
+  }
+  #cancelReplyBtn {
+    display: none; flex: 0 0 auto; font-size: 14px; font-weight: 700; color: #8b8b98;
+    padding: 8px 2px 8px 6px;
+  }
+
+  /* 햄버거 메뉴 (전체 화면) */
+  #menu {
+    position: fixed; inset: 0; z-index: 20; background: #fff; display: none;
+    overflow-y: auto;
+  }
+  #menu.open { display: block; }
+  #menuInner { max-width: 520px; margin: 0 auto; padding: 18px 24px 40px; position: relative; }
+  #menuClose {
+    position: absolute; top: 12px; right: 16px; width: 40px; height: 40px;
+    font-size: 24px; color: #55555f; line-height: 1;
+  }
+  #logo {
+    text-align: center; font-size: 26px; font-weight: 900; font-style: italic;
+    color: #3b5bdb; letter-spacing: 0.01em; margin: 6px 0 26px;
+    display: flex; align-items: center; justify-content: center; gap: 5px;
+  }
+  #logo svg { width: 24px; height: 24px; }
+  #menuProfile {
+    width: 96px; height: 96px; border-radius: 50%; object-fit: cover; margin: 0 auto 14px;
+  }
+  #menuRoomName {
+    text-align: center; font-size: 23px; font-weight: 800; letter-spacing: -0.02em;
+    word-break: break-word;
+  }
+  #menuIntro {
+    text-align: center; font-size: 15.5px; color: #6b6b76; margin-top: 6px;
+    line-height: 1.45; word-break: break-word; white-space: pre-wrap;
+  }
+  #stats {
+    display: flex; background: #f4f4f7; border-radius: 14px;
+    margin: 26px 0 10px; padding: 16px 0;
+  }
+  #stats .stat { flex: 1; text-align: center; }
+  #stats .stat .num { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; }
+  #stats .stat .lab { font-size: 13.5px; color: #8b8b98; margin-top: 2px; }
+  .menu-row {
+    width: 100%; display: flex; align-items: center; text-align: left;
+    padding: 10px 2px; border-bottom: 1px solid #eeeef2;
+  }
+  .menu-row .texts { flex: 1; }
+  .menu-row .small { font-size: 14px; color: #9a9aa5; }
+  .menu-row .big { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; margin-top: 2px; }
+  .menu-row .chev { font-size: 22px; color: #c4c4ce; font-weight: 300; }
+
+  /* 시트 (로그인/커스텀) */
+  .sheet-backdrop {
+    position: fixed; inset: 0; z-index: 30; background: rgba(20,20,30,.45);
+    display: none; align-items: flex-end; justify-content: center;
+  }
+  .sheet-backdrop.open { display: flex; }
+  .sheet {
+    width: 100%; max-width: 520px; background: #fff; border-radius: 20px 20px 0 0;
+    padding: 22px 22px calc(22px + env(safe-area-inset-bottom));
+    max-height: 88dvh; overflow-y: auto;
+  }
+  .sheet h2 { font-size: 19px; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 6px; }
+  .sheet .desc { font-size: 14px; color: #8b8b98; line-height: 1.5; margin-bottom: 16px; }
+  .field-label { font-size: 13.5px; font-weight: 700; color: #6b6b76; margin: 16px 0 6px; }
+  .text-input {
+    width: 100%; height: 46px; border: 1px solid #e3e3e8; border-radius: 12px;
+    padding: 0 14px; font-family: inherit; font-size: 15.5px; outline: none; background: #fff;
+  }
+  .text-input:focus { border-color: #4648b8; }
+  textarea.text-input { height: auto; padding: 12px 14px; resize: vertical; min-height: 64px; line-height: 1.45; }
+  .sheet .primary {
+    width: 100%; height: 50px; border-radius: 14px; background: #4648b8; color: #fff;
+    font-size: 16px; font-weight: 800; margin-top: 22px;
+  }
+  .sheet .primary:disabled { opacity: .5; }
+  .sheet .ghost {
+    width: 100%; height: 46px; border-radius: 14px; color: #6b6b76;
+    font-size: 15px; font-weight: 700; margin-top: 8px;
+  }
+  .custom-img-row { display: flex; align-items: center; gap: 12px; }
+  .custom-img-row img.thumb {
+    width: 56px; height: 56px; border-radius: 50%; object-fit: cover; background: #f1f1f4;
+  }
+  .custom-img-row img.thumb.rect { border-radius: 10px; width: 76px; }
+  .custom-img-row .btns { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+  .small-btn {
+    font-size: 14px; font-weight: 700; color: #4648b8;
+    border: 1px solid #d5d8f5; border-radius: 9px; padding: 7px 12px; background: #f4f5fd;
+  }
+  .small-btn.gray { color: #6b6b76; border-color: #e3e3e8; background: #fff; }
+
+  /* 확인 모달 */
+  #confirmBackdrop {
+    position: fixed; inset: 0; z-index: 40; background: rgba(20,20,30,.45);
+    display: none; align-items: center; justify-content: center; padding: 24px;
+  }
+  #confirmBackdrop.open { display: flex; }
+  #confirmBox {
+    width: 100%; max-width: 340px; background: #fff; border-radius: 18px; padding: 24px 22px 18px;
+    text-align: center;
+  }
+  #confirmMsg { font-size: 16px; font-weight: 700; line-height: 1.5; margin-bottom: 20px; }
+  #confirmBtns { display: flex; gap: 8px; }
+  #confirmBtns button { flex: 1; height: 48px; border-radius: 12px; font-size: 15.5px; font-weight: 800; }
+  #confirmCancel { background: #f1f1f4; color: #55555f; }
+  #confirmOk { background: #e5484d; color: #fff; }
+
+  /* 토스트 */
+  #toast {
+    position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%) translateY(16px);
+    background: rgba(28,28,34,.92); color: #fff; font-size: 14.5px; font-weight: 600;
+    padding: 11px 18px; border-radius: 12px; z-index: 50; opacity: 0; pointer-events: none;
+    transition: opacity .22s, transform .22s; max-width: calc(100vw - 48px); text-align: center;
+    line-height: 1.45;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <img class="avatar" id="topAvatar" alt="프로필 사진">
+    <div id="roomTitleTop">JJAPSHOONG</div>
+    <button id="menuBtn" aria-label="메뉴 열기"><span></span><span></span><span></span></button>
+  </header>
+
+  <main id="chat"></main>
+
+  <div id="photoPreview">
+    <img id="photoPreviewImg" alt="첨부 사진 미리보기">
+    <div class="label">사진이 첨부됐어요</div>
+    <button id="photoRemove" aria-label="사진 빼기">×</button>
+  </div>
+
+  <footer id="composer">
+    <button id="cameraBtn" aria-label="사진 첨부"><img id="cameraIcon" alt=""></button>
+    <div id="inputWrap">
+      <input id="msgInput" type="text" placeholder="익명으로 질문하기" maxlength="1000"
+             autocomplete="off" enterkeyhint="send">
+      <button id="cancelReplyBtn">취소</button>
+      <button id="sendBtn">질문하기</button>
+    </div>
+  </footer>
+  <input type="file" id="photoFile" accept="image/*" hidden>
+</div>
+
+<!-- 햄버거 메뉴 -->
+<div id="menu">
+  <div id="menuInner">
+    <button id="menuClose" aria-label="메뉴 닫기">×</button>
+    <div id="logo">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M12 2.5c2.8 1.8 4.3 5 4.3 8.6l2.2 2.7-2.9.4c-.5 1.5-1.4 2.9-2.6 4L12 21l-.9-2.8c-1.3-1.1-2.2-2.5-2.7-4l-2.9-.4 2.2-2.7C7.7 7.5 9.2 4.3 12 2.5Z" fill="#3b5bdb"/>
+        <circle cx="12" cy="9.5" r="2" fill="#fff"/>
+      </svg>
+      <span>JJAPSHOONG</span>
+    </div>
+    <img id="menuProfile" alt="프로필 사진">
+    <div id="menuRoomName">JJAPSHOONG</div>
+    <div id="menuIntro"></div>
+    <div id="stats">
+      <div class="stat"><div class="num" id="statViews">0</div><div class="lab">조회수</div></div>
+      <div class="stat"><div class="num" id="statQuestions">0</div><div class="lab">질문</div></div>
+      <div class="stat"><div class="num" id="statAnswers">0</div><div class="lab">답변</div></div>
+    </div>
+    <button class="menu-row" id="customRow">
+      <div class="texts">
+        <div class="small">방을 꾸미고 싶다면?</div>
+        <div class="big">커스텀</div>
+      </div>
+      <div class="chev">›</div>
+    </button>
+    <button class="menu-row" id="loginRow">
+      <div class="texts">
+        <div class="small">이 ask 페이지의 호스트인가요?</div>
+        <div class="big" id="loginRowLabel">로그인</div>
+      </div>
+      <div class="chev">›</div>
+    </button>
+  </div>
+</div>
+
+<!-- 관리자 로그인/설정 시트 -->
+<div class="sheet-backdrop" id="loginBackdrop">
+  <div class="sheet">
+    <h2 id="loginTitle">관리자 로그인</h2>
+    <div class="desc" id="loginDesc">비밀번호를 입력해 주세요.</div>
+    <input class="text-input" id="passwordInput" type="password" placeholder="비밀번호"
+           autocomplete="current-password" enterkeyhint="go">
+    <button class="primary" id="loginSubmit">로그인</button>
+    <button class="ghost" id="loginCancel">닫기</button>
+  </div>
+</div>
+
+<!-- 커스텀 시트 -->
+<div class="sheet-backdrop" id="customBackdrop">
+  <div class="sheet">
+    <h2>커스텀</h2>
+    <div class="desc">프사·방 이름·소개·배경화면을 바꿀 수 있어요. GIF도 움직이는 그대로 적용돼요.</div>
+
+    <div class="field-label">프로필 사진</div>
+    <div class="custom-img-row">
+      <img class="thumb" id="customProfileThumb" alt="프로필 사진 미리보기">
+      <div class="btns">
+        <button class="small-btn" id="profilePickBtn">갤러리에서 고르기</button>
+        <button class="small-btn gray" id="profileDefaultBtn">기본 프사로 되돌리기</button>
+      </div>
+    </div>
+    <input type="file" id="profileFile" accept="image/*" hidden>
+
+    <div class="field-label">방 이름</div>
+    <input class="text-input" id="customTitle" type="text" maxlength="50" autocomplete="off">
+
+    <div class="field-label">소개</div>
+    <textarea class="text-input" id="customIntro" maxlength="200"></textarea>
+
+    <div class="field-label">배경화면</div>
+    <div class="custom-img-row">
+      <img class="thumb rect" id="customBgThumb" alt="배경화면 미리보기">
+      <div class="btns">
+        <button class="small-btn" id="bgPickBtn">갤러리에서 고르기</button>
+        <button class="small-btn gray" id="bgRemoveBtn">배경 없애기</button>
+      </div>
+    </div>
+    <input type="file" id="bgFile" accept="image/*" hidden>
+
+    <button class="primary" id="customSave">저장하기</button>
+    <button class="ghost" id="customCancel">닫기</button>
+  </div>
+</div>
+
+<!-- 확인 모달 -->
+<div id="confirmBackdrop">
+  <div id="confirmBox">
+    <div id="confirmMsg"></div>
+    <div id="confirmBtns">
+      <button id="confirmCancel">취소</button>
+      <button id="confirmOk">삭제</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="config.js"></script>
+<script src="assets.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var cfg = window.JJAP_CONFIG || {};
+  var assets = window.JJAP_ASSETS || {};
+  var configured = cfg.supabaseUrl && cfg.supabaseUrl.indexOf('__') !== 0 &&
+                   cfg.supabaseAnonKey && cfg.supabaseAnonKey.indexOf('__') !== 0;
+  var MAX_FILE = 5 * 1024 * 1024;
+
+  var state = {
+    settings: { room_title: 'JJAPSHOONG', intro: '자유롭게 질문을 남겨주세요!',
+                profile_data: null, bg_data: null, views: 0 },
+    admin_is_set: false,
+    questions: [],
+    counts: { views: 0, questions: 0, answers: 0 }
+  };
+  var adminToken = null;
+  try { adminToken = localStorage.getItem('jjap_admin_token'); } catch (e) {}
+  var replyTargetId = null;   // 답변 모드일 때 질문 id
+  var pendingPhoto = null;    // 첨부 사진 data URL
+  var sending = false;
+
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  var toastTimer = null;
+  function toast(msg) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2600);
+  }
+
+  /* ---------- 서버 호출 ---------- */
+  function rpc(fn, args) {
+    if (!configured) return Promise.reject(new Error('아직 서버가 연결되지 않았어요.'));
+    return fetch(cfg.supabaseUrl.replace(/\/$/, '') + '/rest/v1/rpc/' + fn, {
+      method: 'POST',
+      headers: {
+        'apikey': cfg.supabaseAnonKey,
+        'Authorization': 'Bearer ' + cfg.supabaseAnonKey,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(args || {})
+    }).then(function (res) {
+      return res.text().then(function (text) {
+        var data = null;
+        try { data = text ? JSON.parse(text) : null; } catch (e) {}
+        if (!res.ok) {
+          var msg = (data && (data.message || data.hint)) || '요청을 처리하지 못했어요.';
+          throw new Error(msg);
+        }
+        return data;
+      });
+    }).catch(function (err) {
+      if (err instanceof TypeError) throw new Error('네트워크 연결을 확인해 주세요.');
+      throw err;
+    });
+  }
+
+  function isAdmin() { return !!adminToken; }
+  function profileSrc() { return state.settings.profile_data || assets.defaultProfile || ''; }
+
+  /* ---------- 렌더링 ---------- */
+  function bubbleNode(body, photo, kind) {
+    var b = el('div', 'bubble ' + kind);
+    if (photo) {
+      var img = el('img', 'photo');
+      img.src = photo;
+      img.alt = '첨부 사진';
+      b.appendChild(img);
+    }
+    if (body) b.appendChild(document.createTextNode(body));
+    return b;
+  }
+  function avatarNode() {
+    var img = el('img', 'avatar');
+    img.src = profileSrc();
+    img.alt = '프로필 사진';
+    return img;
+  }
+  function delBtn(onClick, label) {
+    var b = el('button', 'btn-del', '×');
+    b.setAttribute('aria-label', label);
+    b.addEventListener('click', onClick);
+    return b;
+  }
+  function replyBtn(questionId) {
+    var b = el('button', 'btn-reply');
+    b.setAttribute('aria-label', '답변 남기기');
+    b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" ' +
+      'stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/>' +
+      '<path d="M4 9h9a7 7 0 0 1 0 14h-3"/></svg>';
+    b.addEventListener('click', function () { startReply(questionId); });
+    return b;
+  }
+
+  function render() {
+    var s = state.settings;
+    document.title = s.room_title || 'JJAPSHOONG';
+    $('roomTitleTop').textContent = s.room_title || '';
+    $('topAvatar').src = profileSrc();
+    $('menuProfile').src = profileSrc();
+    $('menuRoomName').textContent = s.room_title || '';
+    $('menuIntro').textContent = s.intro || '';
+    $('statViews').textContent = String(state.counts.views || 0);
+    $('statQuestions').textContent = String(state.counts.questions || 0);
+    $('statAnswers').textContent = String(state.counts.answers || 0);
+    $('loginRowLabel').textContent = isAdmin() ? '로그아웃' : '로그인';
+
+    var chat = $('chat');
+    chat.style.backgroundImage = s.bg_data ? 'url("' + s.bg_data + '")' : '';
+    chat.textContent = '';
+
+    if (!state.questions.length) {
+      var empty = el('div', null, '아직 질문이 없어요.\n아래 입력칸으로 첫 질문을 남겨보세요!');
+      empty.id = 'emptyState';
+      empty.style.whiteSpace = 'pre-line';
+      chat.appendChild(empty);
+      return;
+    }
+
+    state.questions.forEach(function (q) {
+      var group = el('div', 'qgroup');
+
+      // 질문 행
+      var qRow = el('div', 'row ' + (isAdmin() ? 'left' : 'right'));
+      if (isAdmin()) {
+        qRow.appendChild(bubbleNode(q.body, q.photo_data, 'white'));
+        var qc = el('div', 'admin-ctrls');
+        qc.appendChild(delBtn(function () { confirmDeleteQuestion(q.id); }, '질문 삭제'));
+        qc.appendChild(replyBtn(q.id));
+        qRow.appendChild(qc);
+      } else {
+        qRow.appendChild(bubbleNode(q.body, q.photo_data, 'gray'));
+      }
+      group.appendChild(qRow);
+
+      // 답변 행들 (시간순, 여러 개)
+      (q.answers || []).forEach(function (a) {
+        var aRow = el('div', 'row ' + (isAdmin() ? 'right' : 'left'));
+        if (isAdmin()) {
+          var ac = el('div', 'admin-ctrls');
+          ac.appendChild(delBtn(function () { confirmDeleteAnswer(a.id); }, '답변 삭제'));
+          aRow.appendChild(ac);
+          aRow.appendChild(bubbleNode(a.body, null, 'gray'));
+          aRow.appendChild(avatarNode());
+        } else {
+          aRow.appendChild(avatarNode());
+          aRow.appendChild(bubbleNode(a.body, null, 'white'));
+        }
+        group.appendChild(aRow);
+      });
+
+      chat.appendChild(group);
+    });
+  }
+
+  function scrollChatBottom() {
+    var chat = $('chat');
+    chat.scrollTop = chat.scrollHeight;
+  }
+
+  function loadState(keepScroll) {
+    var chat = $('chat');
+    var prevTop = chat.scrollTop;
+    return rpc('get_state', {}).then(function (data) {
+      if (data) state = data;
+      render();
+      if (keepScroll) chat.scrollTop = prevTop; else scrollChatBottom();
+    });
+  }
+
+  /* ---------- 확인 모달 ---------- */
+  var confirmCallback = null;
+  function askConfirm(msg, okLabel, cb) {
+    $('confirmMsg').textContent = msg;
+    $('confirmOk').textContent = okLabel || '삭제';
+    confirmCallback = cb;
+    $('confirmBackdrop').classList.add('open');
+  }
+  $('confirmCancel').addEventListener('click', function () {
+    $('confirmBackdrop').classList.remove('open');
+    confirmCallback = null;
+  });
+  $('confirmOk').addEventListener('click', function () {
+    $('confirmBackdrop').classList.remove('open');
+    var cb = confirmCallback;
+    confirmCallback = null;
+    if (cb) cb();
+  });
+
+  function handleAdminError(err) {
+    toast(err.message || '처리하지 못했어요.');
+    if (/로그인/.test(err.message || '')) {
+      adminToken = null;
+      try { localStorage.removeItem('jjap_admin_token'); } catch (e) {}
+      cancelReply();
+      render();
+    }
+  }
+
+  function confirmDeleteQuestion(id) {
+    askConfirm('이 질문과 달린 답변을 모두 삭제할까요?', '삭제', function () {
+      rpc('delete_question', { p_token: adminToken, p_id: id })
+        .then(function () { toast('질문을 삭제했어요.'); return loadState(true); })
+        .catch(handleAdminError);
+    });
+  }
+  function confirmDeleteAnswer(id) {
+    askConfirm('이 답변만 삭제할까요?', '삭제', function () {
+      rpc('delete_answer', { p_token: adminToken, p_id: id })
+        .then(function () { toast('답변을 삭제했어요.'); return loadState(true); })
+        .catch(handleAdminError);
+    });
+  }
+
+  /* ---------- 입력바 (질문/답변) ---------- */
+  function startReply(questionId) {
+    replyTargetId = questionId;
+    $('msgInput').placeholder = '답변을 입력하세요';
+    $('sendBtn').textContent = '답변하기';
+    $('cancelReplyBtn').style.display = 'block';
+    $('cameraBtn').style.visibility = 'hidden';
+    clearPhoto();
+    $('msgInput').focus();
+  }
+  function cancelReply() {
+    replyTargetId = null;
+    $('msgInput').placeholder = '익명으로 질문하기';
+    $('sendBtn').textContent = '질문하기';
+    $('cancelReplyBtn').style.display = 'none';
+    $('cameraBtn').style.visibility = '';
+  }
+  $('cancelReplyBtn').addEventListener('click', function () {
+    cancelReply();
+    $('msgInput').value = '';
+  });
+
+  function clearPhoto() {
+    pendingPhoto = null;
+    $('photoPreview').style.display = 'none';
+    $('photoFile').value = '';
+  }
+  $('photoRemove').addEventListener('click', clearPhoto);
+  $('cameraBtn').addEventListener('click', function () { $('photoFile').click(); });
+  $('photoFile').addEventListener('change', function () {
+    var file = this.files && this.files[0];
+    if (!file) return;
+    readImageFile(file, 1280).then(function (dataUrl) {
+      pendingPhoto = dataUrl;
+      $('photoPreviewImg').src = dataUrl;
+      $('photoPreview').style.display = 'flex';
+    }).catch(function (err) { toast(err.message); });
+    this.value = '';
+  });
+
+  function send() {
+    if (sending) return;
+    var body = $('msgInput').value.trim();
+    if (replyTargetId) {
+      if (!body) { toast('답변을 입력해 주세요.'); return; }
+      sending = true;
+      rpc('add_answer', { p_token: adminToken, p_question_id: replyTargetId, p_body: body })
+        .then(function () {
+          $('msgInput').value = '';
+          cancelReply();
+          return loadState(false);
+        })
+        .catch(handleAdminError)
+        .then(function () { sending = false; });
+    } else {
+      if (!body && !pendingPhoto) { toast('질문을 입력하거나 사진을 첨부해 주세요.'); return; }
+      sending = true;
+      rpc('post_question', { p_body: body, p_photo: pendingPhoto })
+        .then(function () {
+          $('msgInput').value = '';
+          clearPhoto();
+          toast('질문을 남겼어요.');
+          return loadState(false);
+        })
+        .catch(function (err) { toast(err.message || '질문을 남기지 못했어요.'); })
+        .then(function () { sending = false; });
+    }
+  }
+  $('sendBtn').addEventListener('click', send);
+  $('msgInput').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); send(); }
+  });
+
+  /* ---------- 이미지 읽기 (GIF는 원본 그대로) ---------- */
+  function readImageFile(file, maxDim) {
+    return new Promise(function (resolve, reject) {
+      if (!/^image\//.test(file.type)) {
+        reject(new Error('이미지 파일만 고를 수 있어요.'));
+        return;
+      }
+      if (file.size > MAX_FILE) {
+        reject(new Error('사진은 5MB 이하만 올릴 수 있어요.'));
+        return;
+      }
+      var reader = new FileReader();
+      reader.onerror = function () { reject(new Error('사진을 읽지 못했어요.')); };
+      reader.onload = function () {
+        var dataUrl = reader.result;
+        if (file.type === 'image/gif') { resolve(dataUrl); return; } // GIF는 변환 없이 원본
+        var img = new Image();
+        img.onerror = function () { reject(new Error('사진을 읽지 못했어요.')); };
+        img.onload = function () {
+          var scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+          if (scale >= 1 && file.size <= 1500000) { resolve(dataUrl); return; }
+          var canvas = document.createElement('canvas');
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          var type = (file.type === 'image/png' || file.type === 'image/webp')
+            ? file.type : 'image/jpeg';
+          resolve(canvas.toDataURL(type, 0.85));
+        };
+        img.src = dataUrl;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  /* ---------- 메뉴 ---------- */
+  $('menuBtn').addEventListener('click', function () { $('menu').classList.add('open'); });
+  $('menuClose').addEventListener('click', function () { $('menu').classList.remove('open'); });
+  $('loginRow').addEventListener('click', function () {
+    if (isAdmin()) {
+      var token = adminToken;
+      adminToken = null;
+      try { localStorage.removeItem('jjap_admin_token'); } catch (e) {}
+      cancelReply();
+      render();
+      toast('로그아웃했어요.');
+      rpc('admin_logout', { p_token: token }).catch(function () {});
+    } else {
+      openLogin();
+    }
+  });
+  $('customRow').addEventListener('click', function () {
+    if (isAdmin()) openCustom();
+    else openLogin(true);
+  });
+
+  /* ---------- 관리자 로그인/설정 ---------- */
+  var loginThenCustom = false;
+  function openLogin(thenCustom) {
+    loginThenCustom = !!thenCustom;
+    var setup = !state.admin_is_set;
+    $('loginTitle').textContent = setup ? '관리자 비밀번호 설정' : '관리자 로그인';
+    $('loginDesc').textContent = setup
+      ? '처음 오셨네요. 관리자 비밀번호를 정해 주세요. 링크를 공유하기 전에 꼭 설정해야 해요.'
+      : '비밀번호를 입력해 주세요.';
+    $('loginSubmit').textContent = setup ? '설정하고 로그인' : '로그인';
+    $('passwordInput').value = '';
+    $('passwordInput').setAttribute('autocomplete', setup ? 'new-password' : 'current-password');
+    $('loginBackdrop').classList.add('open');
+    setTimeout(function () { $('passwordInput').focus(); }, 60);
+  }
+  function closeLogin() { $('loginBackdrop').classList.remove('open'); }
+  $('loginCancel').addEventListener('click', closeLogin);
+  $('loginBackdrop').addEventListener('click', function (e) {
+    if (e.target === this) closeLogin();
+  });
+  function submitLogin() {
+    var pw = $('passwordInput').value;
+    if (!pw) { toast('비밀번호를 입력해 주세요.'); return; }
+    var setup = !state.admin_is_set;
+    $('loginSubmit').disabled = true;
+    rpc(setup ? 'admin_setup' : 'admin_login', { p_password: pw })
+      .then(function (token) {
+        adminToken = token;
+        try { localStorage.setItem('jjap_admin_token', token); } catch (e) {}
+        state.admin_is_set = true;
+        closeLogin();
+        render();
+        toast(setup ? '관리자 비밀번호를 설정했어요.' : '로그인했어요.');
+        if (loginThenCustom) { loginThenCustom = false; openCustom(); }
+      })
+      .catch(function (err) { toast(err.message || '로그인하지 못했어요.'); })
+      .then(function () { $('loginSubmit').disabled = false; });
+  }
+  $('loginSubmit').addEventListener('click', submitLogin);
+  $('passwordInput').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); submitLogin(); }
+  });
+
+  /* ---------- 커스텀 ---------- */
+  // undefined = 그대로, '' = 지우기, 문자열 = 새 이미지
+  var pendingProfile, pendingBg;
+  function openCustom() {
+    pendingProfile = undefined;
+    pendingBg = undefined;
+    $('customTitle').value = state.settings.room_title || '';
+    $('customIntro').value = state.settings.intro || '';
+    $('customProfileThumb').src = profileSrc();
+    $('customBgThumb').src = state.settings.bg_data || assets.defaultProfile || '';
+    $('customBgThumb').style.opacity = state.settings.bg_data ? '1' : '.35';
+    $('customBackdrop').classList.add('open');
+  }
+  function closeCustom() { $('customBackdrop').classList.remove('open'); }
+  $('customCancel').addEventListener('click', closeCustom);
+  $('customBackdrop').addEventListener('click', function (e) {
+    if (e.target === this) closeCustom();
+  });
+
+  $('profilePickBtn').addEventListener('click', function () { $('profileFile').click(); });
+  $('profileFile').addEventListener('change', function () {
+    var file = this.files && this.files[0];
+    if (!file) return;
+    readImageFile(file, 512).then(function (dataUrl) {
+      pendingProfile = dataUrl;
+      $('customProfileThumb').src = dataUrl;
+    }).catch(function (err) { toast(err.message); });
+    this.value = '';
+  });
+  $('profileDefaultBtn').addEventListener('click', function () {
+    pendingProfile = '';
+    $('customProfileThumb').src = assets.defaultProfile || '';
+  });
+
+  $('bgPickBtn').addEventListener('click', function () { $('bgFile').click(); });
+  $('bgFile').addEventListener('change', function () {
+    var file = this.files && this.files[0];
+    if (!file) return;
+    readImageFile(file, 1600).then(function (dataUrl) {
+      pendingBg = dataUrl;
+      $('customBgThumb').src = dataUrl;
+      $('customBgThumb').style.opacity = '1';
+    }).catch(function (err) { toast(err.message); });
+    this.value = '';
+  });
+  $('bgRemoveBtn').addEventListener('click', function () {
+    pendingBg = '';
+    $('customBgThumb').src = assets.defaultProfile || '';
+    $('customBgThumb').style.opacity = '.35';
+  });
+
+  $('customSave').addEventListener('click', function () {
+    var title = $('customTitle').value.trim();
+    if (!title) { toast('방 이름을 입력해 주세요.'); return; }
+    $('customSave').disabled = true;
+    rpc('update_custom', {
+      p_token: adminToken,
+      p_room_title: title,
+      p_intro: $('customIntro').value.trim(),
+      p_profile_data: pendingProfile === undefined ? null : pendingProfile,
+      p_bg_data: pendingBg === undefined ? null : pendingBg
+    }).then(function (settings) {
+      if (settings) state.settings = settings;
+      closeCustom();
+      render();
+      toast('저장했어요.');
+      return loadState(true);
+    }).catch(handleAdminError)
+      .then(function () { $('customSave').disabled = false; });
+  });
+
+  /* ---------- 키보드 대응 ---------- */
+  function fitViewport() {
+    if (window.visualViewport) {
+      $('app').style.height = window.visualViewport.height + 'px';
+    }
+  }
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', fitViewport);
+    window.visualViewport.addEventListener('scroll', fitViewport);
+    fitViewport();
+  }
+
+  /* ---------- 시작 ---------- */
+  $('cameraIcon').src = assets.cameraIcon || '';
+  render();
+
+  if (!configured) {
+    toast('아직 서버가 연결되지 않았어요. config.js를 확인해 주세요.');
+  } else {
+    var viewed = false;
+    try { viewed = !!sessionStorage.getItem('jjap_viewed'); } catch (e) {}
+    var chain = Promise.resolve();
+    if (!viewed) {
+      try { sessionStorage.setItem('jjap_viewed', '1'); } catch (e) {}
+      chain = rpc('increment_view', {}).catch(function () {});
+    }
+    if (adminToken) {
+      chain = chain.then(function () {
+        return rpc('verify_admin', { p_token: adminToken }).then(function (ok) {
+          if (!ok) {
+            adminToken = null;
+            try { localStorage.removeItem('jjap_admin_token'); } catch (e) {}
+          }
+        }).catch(function () {});
+      });
+    }
+    chain.then(function () { return loadState(false); })
+      .catch(function (err) { toast(err.message || '불러오지 못했어요.'); });
+  }
+})();
+</script>
+</body>
+</html>
