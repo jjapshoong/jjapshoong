@@ -93,13 +93,14 @@
   }
   #cameraBtn img { width: 26px; height: auto; }
   #inputWrap {
-    flex: 1; height: 46px; border-radius: 16px; background: #eef0fb; border: 1px solid #d9dcf5;
+    flex: 1; min-height: 46px; border-radius: 16px; background: #eef0fb; border: 1px solid #d9dcf5;
     box-shadow: 0 0 12px rgba(90,95,220,.28);
     display: flex; align-items: center; padding: 0 6px 0 14px; min-width: 0;
   }
   #msgInput {
     flex: 1; border: none; outline: none; background: transparent; min-width: 0;
     font-family: inherit; font-size: 15px; color: #1c1c22;
+    resize: none; line-height: 1.35; padding: 12px 0; max-height: 110px; overflow-y: auto;
   }
   #msgInput::placeholder { color: #8b8b98; }
   #sendBtn {
@@ -242,8 +243,8 @@
   <footer id="composer">
     <button id="cameraBtn" aria-label="사진 첨부"><img id="cameraIcon" alt=""></button>
     <div id="inputWrap">
-      <input id="msgInput" type="text" placeholder="익명으로 질문하기" maxlength="1000"
-             autocomplete="off" enterkeyhint="send">
+      <textarea id="msgInput" rows="1" placeholder="익명으로 질문하기" maxlength="1000"
+             autocomplete="off"></textarea>
       <button id="cancelReplyBtn">취소</button>
       <button id="sendBtn">질문하기</button>
     </div>
@@ -593,6 +594,7 @@
   $('cancelReplyBtn').addEventListener('click', function () {
     cancelReply();
     $('msgInput').value = '';
+    growInput();
   });
 
   function clearPhoto() {
@@ -622,6 +624,7 @@
       rpc('add_answer', { p_token: adminToken, p_question_id: replyTargetId, p_body: body, p_photo: pendingPhoto })
         .then(function () {
           $('msgInput').value = '';
+          growInput();
           clearPhoto();
           cancelReply();
           return loadState(false);
@@ -634,6 +637,7 @@
       rpc('post_question', { p_body: body, p_photo: pendingPhoto })
         .then(function () {
           $('msgInput').value = '';
+          growInput();
           clearPhoto();
           toast('질문을 남겼어요.');
           return loadState(false);
@@ -643,8 +647,14 @@
     }
   }
   $('sendBtn').addEventListener('click', send);
+  function growInput() {
+    var i = $('msgInput');
+    i.style.height = 'auto';
+    i.style.height = Math.min(i.scrollHeight, 110) + 'px';
+  }
+  $('msgInput').addEventListener('input', growInput);
   $('msgInput').addEventListener('keydown', function (e) {
-    if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); send(); }
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.isComposing) { e.preventDefault(); send(); }
   });
 
   /* ---------- 이미지 읽기 (GIF는 원본 그대로) ---------- */
