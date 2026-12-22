@@ -376,6 +376,7 @@
     questions: [],
     counts: { views: 0, questions: 0, answers: 0 }
   };
+  var loaded = false;
   var adminToken = null;
   try { adminToken = localStorage.getItem('jjap_admin_token'); } catch (e) {}
   var replyTargetId = null;   // 답변 모드일 때 질문 id
@@ -479,7 +480,7 @@
     chat.textContent = '';
 
     if (!state.questions.length) {
-      var empty = el('div', null, '아직 질문이 없어요.\n아래 입력칸으로 첫 질문을 남겨보세요!');
+      var empty = el('div', null, loaded ? '아직 질문이 없어요.\n아래 입력칸으로 첫 질문을 남겨보세요!' : '불러오는 중…');
       empty.id = 'emptyState';
       empty.style.whiteSpace = 'pre-line';
       chat.appendChild(empty);
@@ -532,6 +533,8 @@
     var prevTop = chat.scrollTop;
     return rpc('get_state', {}).then(function (data) {
       if (data) state = data;
+      loaded = true;
+      try { localStorage.setItem('jjap_cache', JSON.stringify(state)); } catch (e) {}
       render();
       if (keepScroll) chat.scrollTop = prevTop; else scrollChatBottom();
     });
@@ -846,30 +849,31 @@
 
   /* ---------- 시작 ---------- */
   $('cameraIcon').src = assets.cameraIcon || '';
+  try {
+    var cached = localStorage.getItem('jjap_cache');
+    if (cached) { state = JSON.parse(cached); loaded = true; }
+  } catch (e) {}
   render();
 
   if (!configured) {
     toast('아직 서버가 연결되지 않았어요. config.js를 확인해 주세요.');
   } else {
+    loadState(false).catch(function (err) { toast(err.message || '불러오지 못했어요.'); });
     var viewed = false;
     try { viewed = !!sessionStorage.getItem('jjap_viewed'); } catch (e) {}
-    var chain = Promise.resolve();
     if (!viewed) {
       try { sessionStorage.setItem('jjap_viewed', '1'); } catch (e) {}
-      chain = rpc('increment_view', {}).catch(function () {});
+      rpc('increment_view', {}).catch(function () {});
     }
     if (adminToken) {
-      chain = chain.then(function () {
-        return rpc('verify_admin', { p_token: adminToken }).then(function (ok) {
-          if (!ok) {
-            adminToken = null;
-            try { localStorage.removeItem('jjap_admin_token'); } catch (e) {}
-          }
-        }).catch(function () {});
-      });
+      rpc('verify_admin', { p_token: adminToken }).then(function (ok) {
+        if (!ok) {
+          adminToken = null;
+          try { localStorage.removeItem('jjap_admin_token'); } catch (e) {}
+          render();
+        }
+      }).catch(function () {});
     }
-    chain.then(function () { return loadState(false); })
-      .catch(function (err) { toast(err.message || '불러오지 못했어요.'); });
   }
 })();
 </script>
