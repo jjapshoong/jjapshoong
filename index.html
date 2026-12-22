@@ -58,14 +58,15 @@
   .bubble img.photo:last-child { margin-bottom: 0; }
   .row .avatar { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; flex: 0 0 32px; }
 
-  .admin-ctrls { display: flex; flex-direction: row; gap: 14px; flex: 0 0 auto; align-self: center; background: #f1f1f4; border-radius: 11px; padding: 5px 11px; }
+  .admin-ctrls { display: flex; flex-direction: row; gap: 10px; flex: 0 0 auto; align-self: center; background: #f1f1f4; border-radius: 10px; padding: 3px 9px; }
   .admin-ctrls button {
-    width: 22px; height: 22px; display: flex; align-items: center; justify-content: center;
+    width: 20px; height: 20px; display: flex; align-items: center; justify-content: center;
     background: transparent; font-size: 15px; font-weight: 700; line-height: 1;
   }
   .btn-del { color: #e5484d; }
   .btn-reply { color: #2f9e44; }
-  .btn-reply svg { width: 16px; height: 16px; }
+  .btn-reply svg { width: 18px; height: 18px; }
+  .btn-del svg { width: 14px; height: 14px; }
 
   #emptyState {
     text-align: center; color: #9a9aa5; font-size: 15px; padding: 70px 20px; line-height: 1.6;
@@ -440,7 +441,8 @@
     return img;
   }
   function delBtn(onClick, label) {
-    var b = el('button', 'btn-del', '×');
+    var b = el('button', 'btn-del');
+    b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg>';
     b.setAttribute('aria-label', label);
     b.addEventListener('click', onClick);
     return b;
@@ -448,9 +450,7 @@
   function replyBtn(questionId) {
     var b = el('button', 'btn-reply');
     b.setAttribute('aria-label', '답변 남기기');
-    b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" ' +
-      'stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/>' +
-      '<path d="M4 9h9a7 7 0 0 1 0 14h-3"/></svg>';
+    b.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 4 3.5 10.5 10 17v-4.2c4.6 0 7.6 1.5 9.5 4.7-.4-5.9-4-9-9.5-9.3z"/></svg>';
     b.addEventListener('click', function () { startReply(questionId); });
     return b;
   }
