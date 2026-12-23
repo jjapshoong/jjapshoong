@@ -240,7 +240,6 @@
   #stats { background: #eef7f0; }
   #cameraBtn { position: relative; }
   .holly { position: absolute; top: -6px; right: -6px; width: 18px; height: 18px; pointer-events: none; }
-  #snowCanvas { position: fixed; inset: 0; pointer-events: none; z-index: 15; }
   /* CHRISTMAS-2026-END */
 </style>
 </head>
@@ -916,24 +915,5 @@
 })();
 </script>
 
-<canvas id="snowCanvas" aria-hidden="true"></canvas>
-<script>
-(function () {
-  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  var c = document.getElementById('snowCanvas'), x = c.getContext('2d'), W, H, flakes = [];
-  function size() { W = c.width = window.innerWidth; H = c.height = window.innerHeight; }
-  size(); window.addEventListener('resize', size);
-  for (var i = 0; i < 70; i++) flakes.push({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 2.4, s: .25 + Math.random() * .6, d: Math.random() * 6.28 });
-  (function tick(t) {
-    x.clearRect(0, 0, W, H); x.fillStyle = 'rgba(190,205,230,.75)';
-    flakes.forEach(function (f) {
-      f.y += f.s / H * 1.6; if (f.y > 1) { f.y = -0.01; f.x = Math.random(); }
-      var px = f.x * W + Math.sin(t / 1600 + f.d) * 12, py = f.y * H;
-      x.beginPath(); x.arc(px, py, f.r, 0, 6.29); x.fill();
-    });
-    requestAnimationFrame(tick);
-  })(0);
-})();
-</script>
 </body>
 </html>
