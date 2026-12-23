@@ -228,12 +228,27 @@
     line-height: 1.45;
   }
   #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* CHRISTMAS-2026-START (26일 0시 되돌리기용) */
+  #topbar { height: 54px; flex-basis: 54px; }
+  .avatar-wrap { position: relative; flex: 0 0 32px; width: 32px; height: 32px; }
+  .avatar-wrap .avatar { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; display: block; }
+  .santa-hat { position: absolute; width: 82%; left: 9%; top: -42%; transform: rotate(-6deg); pointer-events: none; filter: drop-shadow(0 1px 1px rgba(0,0,0,.12)); z-index: 2; }
+  .menu-profile-wrap { position: relative; width: 100px; height: 100px; margin: 26px auto 14px; }
+  .menu-profile-wrap #menuProfile { display: block; margin: 0; box-shadow: 0 0 0 4px #fff, 0 0 0 7px #2f9e44; }
+  #sendBtn { color: #d62839; }
+  .bubble.white { background: #fff5f6; border-color: #f3d7dc; }
+  #stats { background: #eef7f0; }
+  #cameraBtn { position: relative; }
+  .holly { position: absolute; top: -6px; right: -6px; width: 18px; height: 18px; pointer-events: none; }
+  #snowCanvas { position: fixed; inset: 0; pointer-events: none; z-index: 15; }
+  /* CHRISTMAS-2026-END */
 </style>
 </head>
 <body>
 <div id="app">
   <header id="topbar">
-    <img class="avatar" id="topAvatar" alt="프로필 사진">
+    <span class="avatar-wrap"><img class="avatar" id="topAvatar" alt="프로필 사진"><svg class="santa-hat" viewBox="0 0 120 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="hatRed" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5a5f"/><stop offset="1" stop-color="#d62839"/></linearGradient></defs><path d="M24 72 C28 44 42 22 60 13 C78 22 92 44 96 72 C82 80 38 80 24 72 Z" fill="url(#hatRed)"/><ellipse cx="45" cy="40" rx="7" ry="15" fill="#ffffff" opacity="0.22" transform="rotate(-14 45 40)"/><circle cx="60" cy="12" r="12" fill="#ffffff"/><circle cx="52" cy="8" r="6" fill="#ffffff"/><circle cx="68" cy="8" r="6" fill="#ffffff"/><circle cx="60" cy="12" r="12" fill="none" stroke="#f1d9dc" stroke-width="1.5"/><rect x="14" y="66" width="92" height="21" rx="10.5" fill="#ffffff" stroke="#f1d9dc" stroke-width="1.5"/></svg></span>
     <div id="roomTitleTop">JJAPSHOONG</div>
     <button id="menuBtn" aria-label="메뉴 열기"><span></span><span></span><span></span></button>
   </header>
@@ -247,7 +262,7 @@
   </div>
 
   <footer id="composer">
-    <button id="cameraBtn" aria-label="사진 첨부"><img id="cameraIcon" alt=""></button>
+    <button id="cameraBtn" aria-label="사진 첨부"><img id="cameraIcon" alt=""><svg class="holly" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12 C7 10 4 6 5 2 C9 3 12 6 12 12Z" fill="#2f9e44"/><path d="M12 12 C17 10 20 6 19 2 C15 3 12 6 12 12Z" fill="#37b24d"/><circle cx="9" cy="15" r="3.2" fill="#e03131"/><circle cx="15" cy="15" r="3.2" fill="#e03131"/><circle cx="12" cy="19" r="3.2" fill="#c92a2a"/></svg></button>
     <div id="inputWrap">
       <textarea id="msgInput" rows="1" placeholder="익명으로 질문하기" maxlength="1000"
              autocomplete="off"></textarea>
@@ -271,7 +286,7 @@
       </svg>
       <span>JJAPSHOONG</span>
     </div>
-    <img id="menuProfile" alt="프로필 사진">
+    <div class="menu-profile-wrap"><img id="menuProfile" alt="프로필 사진"><svg class="santa-hat" viewBox="0 0 120 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="hatRed" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5a5f"/><stop offset="1" stop-color="#d62839"/></linearGradient></defs><path d="M24 72 C28 44 42 22 60 13 C78 22 92 44 96 72 C82 80 38 80 24 72 Z" fill="url(#hatRed)"/><ellipse cx="45" cy="40" rx="7" ry="15" fill="#ffffff" opacity="0.22" transform="rotate(-14 45 40)"/><circle cx="60" cy="12" r="12" fill="#ffffff"/><circle cx="52" cy="8" r="6" fill="#ffffff"/><circle cx="68" cy="8" r="6" fill="#ffffff"/><circle cx="60" cy="12" r="12" fill="none" stroke="#f1d9dc" stroke-width="1.5"/><rect x="14" y="66" width="92" height="21" rx="10.5" fill="#ffffff" stroke="#f1d9dc" stroke-width="1.5"/></svg></div>
     <div id="menuRoomName">JJAPSHOONG</div>
     <div id="menuIntro"></div>
     <div id="stats">
@@ -461,11 +476,15 @@
     }
     if (last < text.length) parent.appendChild(document.createTextNode(text.slice(last)));
   }
+  var SANTA_HAT = '<svg class="santa-hat" viewBox="0 0 120 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="hatRed" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5a5f"/><stop offset="1" stop-color="#d62839"/></linearGradient></defs><path d="M24 72 C28 44 42 22 60 13 C78 22 92 44 96 72 C82 80 38 80 24 72 Z" fill="url(#hatRed)"/><ellipse cx="45" cy="40" rx="7" ry="15" fill="#ffffff" opacity="0.22" transform="rotate(-14 45 40)"/><circle cx="60" cy="12" r="12" fill="#ffffff"/><circle cx="52" cy="8" r="6" fill="#ffffff"/><circle cx="68" cy="8" r="6" fill="#ffffff"/><circle cx="60" cy="12" r="12" fill="none" stroke="#f1d9dc" stroke-width="1.5"/><rect x="14" y="66" width="92" height="21" rx="10.5" fill="#ffffff" stroke="#f1d9dc" stroke-width="1.5"/></svg>';
   function avatarNode() {
+    var wrap = el('span', 'avatar-wrap');
     var img = el('img', 'avatar');
     img.src = profileSrc();
     img.alt = '프로필 사진';
-    return img;
+    wrap.appendChild(img);
+    wrap.insertAdjacentHTML('beforeend', SANTA_HAT);
+    return wrap;
   }
   function delBtn(onClick, label) {
     var b = el('button', 'btn-del');
@@ -895,6 +914,26 @@
       }).catch(function () {});
     }
   }
+})();
+</script>
+
+<canvas id="snowCanvas" aria-hidden="true"></canvas>
+<script>
+(function () {
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var c = document.getElementById('snowCanvas'), x = c.getContext('2d'), W, H, flakes = [];
+  function size() { W = c.width = window.innerWidth; H = c.height = window.innerHeight; }
+  size(); window.addEventListener('resize', size);
+  for (var i = 0; i < 70; i++) flakes.push({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 2.4, s: .25 + Math.random() * .6, d: Math.random() * 6.28 });
+  (function tick(t) {
+    x.clearRect(0, 0, W, H); x.fillStyle = 'rgba(190,205,230,.75)';
+    flakes.forEach(function (f) {
+      f.y += f.s / H * 1.6; if (f.y > 1) { f.y = -0.01; f.x = Math.random(); }
+      var px = f.x * W + Math.sin(t / 1600 + f.d) * 12, py = f.y * H;
+      x.beginPath(); x.arc(px, py, f.r, 0, 6.29); x.fill();
+    });
+    requestAnimationFrame(tick);
+  })(0);
 })();
 </script>
 </body>
