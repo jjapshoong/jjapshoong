@@ -571,7 +571,18 @@
     return rpc('get_state', {}).then(function (data) {
       if (data) state = data;
       loaded = true;
-      try { localStorage.setItem('jjap_cache', JSON.stringify(state)); } catch (e) {}
+      try { localStorage.setItem('jjap_cache', JSON.stringify(state)); }
+      catch (e) {
+        try {
+          var slim = JSON.parse(JSON.stringify(state));
+          if (slim.settings) slim.settings.bg_data = null;
+          (slim.questions || []).forEach(function (q) {
+            q.photo_data = null;
+            (q.answers || []).forEach(function (a) { a.photo_data = null; });
+          });
+          localStorage.setItem('jjap_cache', JSON.stringify(slim));
+        } catch (e2) { try { localStorage.removeItem('jjap_cache'); } catch (e3) {} }
+      }
       render();
       if (keepScroll) chat.scrollTop = prevTop; else scrollChatBottom();
     });
