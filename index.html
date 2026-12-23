@@ -61,6 +61,7 @@
   .bubble.white { background: #fff; border: 1px solid #e3e3e8; }
   .bubble img.photo { max-width: 220px; width: 100%; border-radius: 8px; margin-bottom: 6px; }
   .bubble img.photo:last-child { margin-bottom: 0; }
+  .bubble a { color: #4648b8; text-decoration: underline; word-break: break-all; }
   .row .avatar { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; flex: 0 0 32px; }
 
   .admin-ctrls { display: flex; flex-direction: row; gap: 10px; flex: 0 0 auto; align-self: center; background: #f1f1f4; border-radius: 10px; padding: 3px 9px; }
@@ -438,8 +439,27 @@
       img.alt = '첨부 사진';
       b.appendChild(img);
     }
-    if (body) b.appendChild(document.createTextNode(body));
+    if (body) appendLinkedText(b, body);
     return b;
+  }
+  function appendLinkedText(parent, text) {
+    var re = /(https?:\/\/[^\s]+|www\.[^\s]+)/g;
+    var last = 0, m;
+    while ((m = re.exec(text)) !== null) {
+      var url = m[0];
+      var trail = '';
+      while (url && /[.,!?;:'")\]]$/.test(url)) { trail = url.slice(-1) + trail; url = url.slice(0, -1); }
+      if (!url) continue;
+      if (m.index > last) parent.appendChild(document.createTextNode(text.slice(last, m.index)));
+      var a = el('a', null, url);
+      a.href = /^https?:\/\//.test(url) ? url : 'https://' + url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      parent.appendChild(a);
+      if (trail) parent.appendChild(document.createTextNode(trail));
+      last = m.index + m[0].length;
+    }
+    if (last < text.length) parent.appendChild(document.createTextNode(text.slice(last)));
   }
   function avatarNode() {
     var img = el('img', 'avatar');
