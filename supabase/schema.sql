@@ -92,8 +92,10 @@ immutable
 set search_path = public, extensions
 as $$
   select p_data is not null
-     and length(p_data) <= 7500000
-     and p_data ~ '^data:image/(png|jpeg|gif|webp);base64,[A-Za-z0-9+/=]+$';
+     and ((length(p_data) <= 7500000
+           and p_data ~ '^data:image/(png|jpeg|gif|webp);base64,[A-Za-z0-9+/=]+$')
+       or (length(p_data) <= 14000000
+           and p_data ~ '^data:video/(mp4|webm|quicktime);base64,[A-Za-z0-9+/=]+$'));
 $$;
 
 revoke execute on function public.jjap_check_admin(text),
