@@ -59,8 +59,8 @@
   }
   .bubble.gray { background: #f1f1f4; }
   .bubble.white { background: #fff; border: 1px solid #e3e3e8; }
-  .bubble img.photo { max-width: 220px; width: 100%; border-radius: 8px; margin-bottom: 6px; }
-  .bubble img.photo:last-child { margin-bottom: 0; }
+  .bubble img.photo, .bubble video.photo { max-width: 220px; width: 100%; border-radius: 8px; margin-bottom: 6px; display: block; }
+  .bubble img.photo:last-child, .bubble video.photo:last-child { margin-bottom: 0; }
   .bubble a { color: #4648b8; text-decoration: underline; word-break: break-all; }
   .row .avatar { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; flex: 0 0 32px; }
 
@@ -267,7 +267,7 @@
       <button id="sendBtn">질문하기</button>
     </div>
   </footer>
-  <input type="file" id="photoFile" accept="image/*" hidden>
+  <input type="file" id="photoFile" accept="image/*,video/mp4,video/webm,video/quicktime" hidden>
 </div>
 
 <!-- 햄버거 메뉴 -->
@@ -446,10 +446,19 @@
   function bubbleNode(body, photo, kind) {
     var b = el('div', 'bubble ' + kind);
     if (photo) {
-      var img = el('img', 'photo');
-      img.src = photo;
-      img.alt = '첨부 사진';
-      b.appendChild(img);
+      if (photo.indexOf('data:video/') === 0) {
+        var vid = el('video', 'photo');
+        vid.src = photo;
+        vid.controls = true;
+        vid.playsInline = true;
+        vid.preload = 'metadata';
+        b.appendChild(vid);
+      } else {
+        var img = el('img', 'photo');
+        img.src = photo;
+        img.alt = '첨부 사진';
+        b.appendChild(img);
+      }
     }
     if (body) appendLinkedText(b, body);
     return b;
@@ -662,9 +671,17 @@
   $('photoFile').addEventListener('change', function () {
     var file = this.files && this.files[0];
     if (!file) return;
-    readImageFile(file, 1280).then(function (dataUrl) {
+    readMediaFile(file).then(function (dataUrl) {
       pendingPhoto = dataUrl;
-      $('photoPreviewImg').src = dataUrl;
+      if (dataUrl.indexOf('data:video/') === 0) {
+        $('photoPreviewImg').removeAttribute('src');
+        $('photoPreviewImg').style.display = 'none';
+        document.querySelector('#photoPreview .label').textContent = '동영상이 첨부됐어요';
+      } else {
+        $('photoPreviewImg').src = dataUrl;
+        $('photoPreviewImg').style.display = '';
+        document.querySelector('#photoPreview .label').textContent = '사진이 첨부됐어요';
+      }
       $('photoPreview').style.display = 'flex';
     }).catch(function (err) { toast(err.message); });
     this.value = '';
@@ -674,7 +691,7 @@
     if (sending) return;
     var body = $('msgInput').value.trim();
     if (replyTargetId) {
-      if (!body && !pendingPhoto) { toast('답변을 입력하거나 사진을 첨부해 주세요.'); return; }
+      if (!body && !pendingPhoto) { toast('답변을 입력하거나 사진이나 동영상을 첨부해 주세요.'); return; }
       sending = true;
       rpc('add_answer', { p_token: adminToken, p_question_id: replyTargetId, p_body: body, p_photo: pendingPhoto })
         .then(function () {
@@ -687,7 +704,7 @@
         .catch(handleAdminError)
         .then(function () { sending = false; });
     } else {
-      if (!body && !pendingPhoto) { toast('질문을 입력하거나 사진을 첨부해 주세요.'); return; }
+      if (!body && !pendingPhoto) { toast('질문을 입력하거나 사진이나 동영상을 첨부해 주세요.'); return; }
       sending = true;
       rpc('post_question', { p_body: body, p_photo: pendingPhoto })
         .then(function () {
@@ -713,6 +730,23 @@
   });
 
   /* ---------- 이미지 읽기 (GIF는 원본 그대로) ---------- */
+  function readMediaFile(file) {
+    if (/^video\//.test(file.type)) {
+      return new Promise(function (resolve, reject) {
+        if (!/^video\/(mp4|webm|quicktime)$/.test(file.type)) {
+          reject(new Error('mp4, webm, mov 동영상만 올릴 수 있어요.')); return;
+        }
+        if (file.size > 10 * 1024 * 1024) {
+          reject(new Error('동영상은 10MB 이하만 올릴 수 있어요.')); return;
+        }
+        var reader = new FileReader();
+        reader.onerror = function () { reject(new Error('동영상을 읽지 못했어요.')); };
+        reader.onload = function () { resolve(reader.result); };
+        reader.readAsDataURL(file);
+      });
+    }
+    return readImageFile(file, 1280);
+  }
   function readImageFile(file, maxDim) {
     return new Promise(function (resolve, reject) {
       if (!/^image\//.test(file.type)) {
