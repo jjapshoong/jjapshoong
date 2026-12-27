@@ -10,6 +10,7 @@ create table if not exists public.settings (
   intro text not null default '자유롭게 질문을 남겨주세요!',
   profile_data text,
   bg_data text,
+  bgm_url text,
   views bigint not null default 0,
   admin_hash text
 );
@@ -143,6 +144,7 @@ begin
       'intro', v_settings.intro,
       'profile_data', v_settings.profile_data,
       'bg_data', v_settings.bg_data,
+      'bgm_url', v_settings.bgm_url,
       'views', v_settings.views
     ),
     'admin_is_set', v_settings.admin_hash is not null,
@@ -334,7 +336,8 @@ create or replace function public.update_custom(
   p_room_title text,
   p_intro text,
   p_profile_data text,
-  p_bg_data text
+  p_bg_data text,
+  p_bgm_url text default null
 )
 returns jsonb
 language plpgsql
@@ -362,6 +365,12 @@ begin
     raise exception '배경 사진 형식이 올바르지 않거나 너무 커요.';
   end if;
 
+  if p_bgm_url is not null and btrim(p_bgm_url) <> ''
+     and (length(p_bgm_url) > 300
+          or btrim(p_bgm_url) !~* '^https?://(www\.|m\.|music\.)?(youtube\.com|youtu\.be)/') then
+    raise exception '배경음은 유튜브 링크만 넣을 수 있어요.';
+  end if;
+
   update public.settings
      set room_title = v_title,
          intro = v_intro,
@@ -372,7 +381,11 @@ begin
          bg_data = case
            when p_bg_data is null then bg_data
            when p_bg_data = '' then null
-           else p_bg_data end
+           else p_bg_data end,
+         bgm_url = case
+           when p_bgm_url is null then bgm_url
+           when btrim(p_bgm_url) = '' then null
+           else btrim(p_bgm_url) end
    where id = 1
   returning * into v_settings;
 
@@ -381,6 +394,7 @@ begin
     'intro', v_settings.intro,
     'profile_data', v_settings.profile_data,
     'bg_data', v_settings.bg_data,
+    'bgm_url', v_settings.bgm_url,
     'views', v_settings.views
   );
 end;
@@ -394,7 +408,7 @@ revoke execute on function
   public.admin_setup(text), public.admin_login(text), public.admin_logout(text),
   public.add_answer(text, uuid, text, text),
   public.delete_question(text, uuid), public.delete_answer(text, uuid),
-  public.update_custom(text, text, text, text, text)
+  public.update_custom(text, text, text, text, text, text)
   from public;
 
 grant execute on function
@@ -403,5 +417,5 @@ grant execute on function
   public.admin_setup(text), public.admin_login(text), public.admin_logout(text),
   public.add_answer(text, uuid, text, text),
   public.delete_question(text, uuid), public.delete_answer(text, uuid),
-  public.update_custom(text, text, text, text, text)
+  public.update_custom(text, text, text, text, text, text)
   to anon, authenticated;

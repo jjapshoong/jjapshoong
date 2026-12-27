@@ -98,6 +98,14 @@
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   #replyBarClose { color: #8b8b98; font-size: 20px; font-weight: 700; width: 32px; height: 32px; flex: none; }
+  #bgmBtn {
+    position: fixed; right: 14px; bottom: 84px; z-index: 15;
+    width: 44px; height: 44px; border-radius: 50%;
+    background: rgba(255,255,255,.92); border: 1px solid #e3e3e8;
+    box-shadow: 0 2px 10px rgba(0,0,0,.14);
+    font-size: 20px; color: #4648b8; font-weight: 800;
+  }
+  #bgmBtn.playing { background: #4648b8; color: #fff; }
   /* 하단바 */
   #composer {
     flex: 0 0 auto; display: flex; align-items: center; gap: 8px;
@@ -265,6 +273,9 @@
     <button id="replyBarClose" aria-label="답장 취소">×</button>
   </div>
 
+  <button id="bgmBtn" aria-label="배경음 켜기/끄기" style="display:none">♪</button>
+  <div id="bgmPlayer" style="position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none"></div>
+
   <footer id="composer">
     <button id="cameraBtn" aria-label="사진 첨부"><img id="cameraIcon" alt=""></button>
     <div id="inputWrap">
@@ -331,7 +342,7 @@
 <div class="sheet-backdrop" id="customBackdrop">
   <div class="sheet">
     <h2>커스텀</h2>
-    <div class="desc">프사·방 이름·소개·배경화면을 바꿀 수 있어요. GIF도 움직이는 그대로 적용돼요.</div>
+    <div class="desc">프사·방 이름·소개·배경화면·배경음을 바꿀 수 있어요. GIF도 움직이는 그대로 적용돼요.</div>
 
     <div class="field-label">프로필 사진</div>
     <div class="custom-img-row">
@@ -358,6 +369,11 @@
       </div>
     </div>
     <input type="file" id="bgFile" accept="image/*" hidden>
+
+    <div class="field-label">배경음 (유튜브 링크)</div>
+    <input class="text-input" id="customBgm" type="url" maxlength="300"
+           placeholder="https://www.youtube.com/watch?v=..." autocomplete="off">
+    <div class="desc">링크를 넣으면 방에 음악 버튼이 생겨요. 비워 두면 배경음이 없어져요.</div>
 
     <button class="primary" id="customSave">저장하기</button>
     <button class="ghost" id="customCancel">닫기</button>
@@ -522,6 +538,7 @@
     $('statQuestions').textContent = String(state.counts.questions || 0);
     $('statAnswers').textContent = String(state.counts.answers || 0);
     $('loginRowLabel').textContent = isAdmin() ? '로그아웃' : '로그인';
+    renderBgm();
 
     var chat = $('chat');
     chat.style.backgroundImage = s.bg_data ? 'url("' + s.bg_data + '")' : '';
@@ -857,6 +874,57 @@
     if (e.key === 'Enter') { e.preventDefault(); submitLogin(); }
   });
 
+  /* ---------- 배경음 (유튜브) ---------- */
+  function youtubeId(url) {
+    if (!url) return null;
+    var m = /(?:youtube\.com\/(?:watch\?[^#]*v=|shorts\/|embed\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{6,20})/.exec(url);
+    return m ? m[1] : null;
+  }
+  var bgmPlaying = false;
+  var bgmCurrentId = null;
+  function renderBgm() {
+    var id = youtubeId(state.settings && state.settings.bgm_url);
+    var btn = $('bgmBtn');
+    if (!id) {
+      btn.style.display = 'none';
+      if (bgmPlaying) stopBgm();
+      bgmCurrentId = null;
+      return;
+    }
+    btn.style.display = 'block';
+    if (bgmCurrentId !== id) {
+      bgmCurrentId = id;
+      if (bgmPlaying) startBgm();
+    }
+    btn.classList.toggle('playing', bgmPlaying);
+    btn.textContent = bgmPlaying ? '❚❚' : '♪';
+  }
+  function startBgm() {
+    if (!bgmCurrentId) return;
+    $('bgmPlayer').innerHTML = '';
+    var f = document.createElement('iframe');
+    f.width = '1'; f.height = '1';
+    f.allow = 'autoplay; encrypted-media';
+    f.src = 'https://www.youtube.com/embed/' + bgmCurrentId +
+      '?autoplay=1&loop=1&playlist=' + bgmCurrentId + '&controls=0&playsinline=1';
+    $('bgmPlayer').appendChild(f);
+    bgmPlaying = true;
+    renderBgmBtnOnly();
+  }
+  function stopBgm() {
+    $('bgmPlayer').innerHTML = '';
+    bgmPlaying = false;
+    renderBgmBtnOnly();
+  }
+  function renderBgmBtnOnly() {
+    var btn = $('bgmBtn');
+    btn.classList.toggle('playing', bgmPlaying);
+    btn.textContent = bgmPlaying ? '❚❚' : '♪';
+  }
+  $('bgmBtn').addEventListener('click', function () {
+    if (bgmPlaying) stopBgm(); else startBgm();
+  });
+
   /* ---------- 커스텀 ---------- */
   // undefined = 그대로, '' = 지우기, 문자열 = 새 이미지
   var pendingProfile, pendingBg;
@@ -865,6 +933,7 @@
     pendingBg = undefined;
     $('customTitle').value = state.settings.room_title || '';
     $('customIntro').value = state.settings.intro || '';
+    $('customBgm').value = state.settings.bgm_url || '';
     $('customProfileThumb').src = profileSrc();
     $('customBgThumb').src = state.settings.bg_data || assets.defaultProfile || '';
     $('customBgThumb').style.opacity = state.settings.bg_data ? '1' : '.35';
@@ -911,13 +980,16 @@
   $('customSave').addEventListener('click', function () {
     var title = $('customTitle').value.trim();
     if (!title) { toast('방 이름을 입력해 주세요.'); return; }
+    var bgm = $('customBgm').value.trim();
+    if (bgm && !youtubeId(bgm)) { toast('유튜브 링크가 맞는지 확인해 주세요.'); return; }
     $('customSave').disabled = true;
     rpc('update_custom', {
       p_token: adminToken,
       p_room_title: title,
       p_intro: $('customIntro').value.trim(),
       p_profile_data: pendingProfile === undefined ? null : pendingProfile,
-      p_bg_data: pendingBg === undefined ? null : pendingBg
+      p_bg_data: pendingBg === undefined ? null : pendingBg,
+      p_bgm_url: bgm
     }).then(function (settings) {
       if (settings) state.settings = settings;
       closeCustom();
