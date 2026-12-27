@@ -374,6 +374,15 @@
     <input class="text-input" id="customBgm" type="url" maxlength="300"
            placeholder="https://www.youtube.com/watch?v=..." autocomplete="off">
     <div class="desc">링크를 넣으면 방에 음악 버튼이 생겨요. 비워 두면 배경음이 없어져요.</div>
+    <div class="field-label">또는 배경음 파일 (mp3·m4a·ogg·wav, 5MB 이하, 광고 없음)</div>
+    <div class="custom-img-row">
+      <div class="btns">
+        <button class="small-btn" id="bgmPickBtn">파일 고르기</button>
+        <button class="small-btn gray" id="bgmRemoveBtn">파일 배경음 없애기</button>
+      </div>
+    </div>
+    <div class="desc" id="bgmFileLabel"></div>
+    <input type="file" id="bgmFile" accept="audio/mpeg,audio/mp4,audio/x-m4a,audio/ogg,audio/wav,audio/webm,.mp3,.m4a,.ogg,.wav" hidden>
 
     <button class="primary" id="customSave">저장하기</button>
     <button class="ghost" id="customCancel">닫기</button>
@@ -603,7 +612,7 @@
       catch (e) {
         try {
           var slim = JSON.parse(JSON.stringify(state));
-          if (slim.settings) slim.settings.bg_data = null;
+          if (slim.settings) { slim.settings.bg_data = null; slim.settings.bgm_data = null; }
           (slim.questions || []).forEach(function (q) {
             q.photo_data = null;
             (q.answers || []).forEach(function (a) { a.photo_data = null; });
@@ -882,8 +891,10 @@
   }
   var bgmPlaying = false;
   var bgmCurrentId = null;
+  var bgmAudio = null;
   function renderBgm() {
-    var id = youtubeId(state.settings && state.settings.bgm_url);
+    var hasFile = !!(state.settings && state.settings.bgm_data);
+    var id = hasFile ? 'file' : youtubeId(state.settings && state.settings.bgm_url);
     var btn = $('bgmBtn');
     if (!id) {
       btn.style.display = 'none';
@@ -901,6 +912,14 @@
   }
   function startBgm() {
     if (!bgmCurrentId) return;
+    if (bgmCurrentId === 'file') {
+      if (!bgmAudio) { bgmAudio = new Audio(); bgmAudio.loop = true; }
+      if (bgmAudio.src !== state.settings.bgm_data) bgmAudio.src = state.settings.bgm_data;
+      bgmAudio.play().catch(function () { toast('재생하지 못했어요.'); });
+      bgmPlaying = true;
+      renderBgmBtnOnly();
+      return;
+    }
     $('bgmPlayer').innerHTML = '';
     var f = document.createElement('iframe');
     f.width = '1'; f.height = '1';
@@ -912,6 +931,7 @@
     renderBgmBtnOnly();
   }
   function stopBgm() {
+    if (bgmAudio) bgmAudio.pause();
     $('bgmPlayer').innerHTML = '';
     bgmPlaying = false;
     renderBgmBtnOnly();
@@ -927,10 +947,12 @@
 
   /* ---------- 커스텀 ---------- */
   // undefined = 그대로, '' = 지우기, 문자열 = 새 이미지
-  var pendingProfile, pendingBg;
+  var pendingProfile, pendingBg, pendingBgmData;
   function openCustom() {
     pendingProfile = undefined;
     pendingBg = undefined;
+    pendingBgmData = undefined;
+    $('bgmFileLabel').textContent = state.settings.bgm_data ? '파일 배경음이 저장돼 있어요.' : '';
     $('customTitle').value = state.settings.room_title || '';
     $('customIntro').value = state.settings.intro || '';
     $('customBgm').value = state.settings.bgm_url || '';
@@ -977,6 +999,25 @@
     $('customBgThumb').style.opacity = '.35';
   });
 
+  $('bgmPickBtn').addEventListener('click', function () { $('bgmFile').click(); });
+  $('bgmFile').addEventListener('change', function () {
+    var file = this.files && this.files[0];
+    this.value = '';
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) { toast('배경음 파일은 5MB 이하만 넣을 수 있어요.'); return; }
+    var reader = new FileReader();
+    reader.onload = function () {
+      pendingBgmData = String(reader.result || '');
+      $('bgmFileLabel').textContent = file.name + ' 선택했어요. 저장하면 적용돼요.';
+    };
+    reader.onerror = function () { toast('파일을 읽지 못했어요.'); };
+    reader.readAsDataURL(file);
+  });
+  $('bgmRemoveBtn').addEventListener('click', function () {
+    pendingBgmData = '';
+    $('bgmFileLabel').textContent = '저장하면 파일 배경음이 없어져요.';
+  });
+
   $('customSave').addEventListener('click', function () {
     var title = $('customTitle').value.trim();
     if (!title) { toast('방 이름을 입력해 주세요.'); return; }
@@ -989,7 +1030,8 @@
       p_intro: $('customIntro').value.trim(),
       p_profile_data: pendingProfile === undefined ? null : pendingProfile,
       p_bg_data: pendingBg === undefined ? null : pendingBg,
-      p_bgm_url: bgm
+      p_bgm_url: bgm,
+      p_bgm_data: pendingBgmData === undefined ? null : pendingBgmData
     }).then(function (settings) {
       if (settings) state.settings = settings;
       closeCustom();

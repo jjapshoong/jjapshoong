@@ -11,6 +11,7 @@ create table if not exists public.settings (
   profile_data text,
   bg_data text,
   bgm_url text,
+  bgm_data text,
   views bigint not null default 0,
   admin_hash text
 );
@@ -145,6 +146,7 @@ begin
       'profile_data', v_settings.profile_data,
       'bg_data', v_settings.bg_data,
       'bgm_url', v_settings.bgm_url,
+      'bgm_data', v_settings.bgm_data,
       'views', v_settings.views
     ),
     'admin_is_set', v_settings.admin_hash is not null,
@@ -337,7 +339,8 @@ create or replace function public.update_custom(
   p_intro text,
   p_profile_data text,
   p_bg_data text,
-  p_bgm_url text default null
+  p_bgm_url text default null,
+  p_bgm_data text default null
 )
 returns jsonb
 language plpgsql
@@ -371,6 +374,12 @@ begin
     raise exception '배경음은 유튜브 링크만 넣을 수 있어요.';
   end if;
 
+  if p_bgm_data is not null and p_bgm_data <> ''
+     and (length(p_bgm_data) > 7500000
+          or p_bgm_data !~ '^data:audio/(mpeg|mp4|x-m4a|ogg|wav|webm);base64,') then
+    raise exception '배경음 파일은 mp3·m4a·ogg·wav 5MB 이하만 넣을 수 있어요.';
+  end if;
+
   update public.settings
      set room_title = v_title,
          intro = v_intro,
@@ -385,7 +394,11 @@ begin
          bgm_url = case
            when p_bgm_url is null then bgm_url
            when btrim(p_bgm_url) = '' then null
-           else btrim(p_bgm_url) end
+           else btrim(p_bgm_url) end,
+         bgm_data = case
+           when p_bgm_data is null then bgm_data
+           when p_bgm_data = '' then null
+           else p_bgm_data end
    where id = 1
   returning * into v_settings;
 
@@ -395,6 +408,7 @@ begin
     'profile_data', v_settings.profile_data,
     'bg_data', v_settings.bg_data,
     'bgm_url', v_settings.bgm_url,
+    'bgm_data', v_settings.bgm_data,
     'views', v_settings.views
   );
 end;
@@ -408,7 +422,7 @@ revoke execute on function
   public.admin_setup(text), public.admin_login(text), public.admin_logout(text),
   public.add_answer(text, uuid, text, text),
   public.delete_question(text, uuid), public.delete_answer(text, uuid),
-  public.update_custom(text, text, text, text, text, text)
+  public.update_custom(text, text, text, text, text, text, text)
   from public;
 
 grant execute on function
@@ -417,5 +431,5 @@ grant execute on function
   public.admin_setup(text), public.admin_login(text), public.admin_logout(text),
   public.add_answer(text, uuid, text, text),
   public.delete_question(text, uuid), public.delete_answer(text, uuid),
-  public.update_custom(text, text, text, text, text, text)
+  public.update_custom(text, text, text, text, text, text, text)
   to anon, authenticated;
