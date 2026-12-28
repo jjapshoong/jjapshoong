@@ -146,7 +146,7 @@ begin
       'profile_data', v_settings.profile_data,
       'bg_data', v_settings.bg_data,
       'bgm_url', v_settings.bgm_url,
-      'bgm_data', v_settings.bgm_data,
+      'bgm_data', null,
       'views', v_settings.views
     ),
     'admin_is_set', v_settings.admin_hash is not null,
@@ -414,10 +414,17 @@ begin
 end;
 $$;
 
+create or replace function public.get_bgm()
+returns text
+language sql
+security definer
+set search_path = public, extensions
+as $$ select bgm_data from public.settings where id = 1 $$;
+
 -- ---------- 실행 권한 ----------
 
 revoke execute on function
-  public.get_state(), public.increment_view(),
+  public.get_state(), public.get_bgm(), public.increment_view(),
   public.post_question(text, text), public.verify_admin(text),
   public.admin_setup(text), public.admin_login(text), public.admin_logout(text),
   public.add_answer(text, uuid, text, text),
@@ -426,7 +433,7 @@ revoke execute on function
   from public;
 
 grant execute on function
-  public.get_state(), public.increment_view(),
+  public.get_state(), public.get_bgm(), public.increment_view(),
   public.post_question(text, text), public.verify_admin(text),
   public.admin_setup(text), public.admin_login(text), public.admin_logout(text),
   public.add_answer(text, uuid, text, text),
